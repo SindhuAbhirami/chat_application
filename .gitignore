@@ -1,0 +1,7 @@
+# Ignore build and large files
+target/
+*.jar
+*.tar
+*.db
+*.zip
+*.log
