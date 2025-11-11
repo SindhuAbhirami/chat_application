@@ -1,0 +1,1585 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Community Group Chat</title>
+    <script src="https://cdn.jsdelivr.net/npm/sockjs-client@1.5.1/dist/sockjs.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/stompjs@2.3.3/lib/stomp.min.js"></script>
+    <!-- Google Fonts: Poppins for a modern look -->
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Font Awesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        /* Refined Dark Theme Variables */
+        /* Refined Light Theme Variables */
+:root {
+    --bg-light-primary: #F0F2F5; /* Light grey for body/chat area */
+    --bg-light-secondary: #FFFFFF; /* White for sidebar/cards */
+    --bg-light-tertiary: #E0E2E5; /* Slightly darker light grey for inputs/message bubbles */
+    
+    --primary-accent: #007BFF; /* A classic, vibrant blue for primary actions */
+    --primary-accent-dark: #0056b3; /* Darker primary on hover */
+    --secondary-accent: #28A745; /* A fresh green for secondary actions (Chat/Join) */
+    --secondary-accent-dark: #1E7E34; /* Darker green on hover */
+    
+    --text-dark: #343A40; /* Dark text for readability */
+    --text-muted-light: #6C757D; /* Muted text for secondary info */
+    --border-light: #DEE2E6; /* Subtle light border */
+    
+    --shadow-light-light: rgba(0, 0, 0, 0.1); /* Light shadow for light theme */
+    --shadow-light-strong: rgba(0, 0, 0, 0.2); /* Stronger shadow */
+    
+    --system-message-color: #8C99A7; /* Softer grey for system messages */
+    --danger-color: #DC3545; /* Red for delete */
+    --danger-color-dark: #C82333;
+    --warning-color: #FFC107; /* Orange for exit */
+    --warning-color-dark: #E0A800;
+}
+
+/* General Body and App Container Styling */
+body {
+    font-family: 'Poppins', sans-serif;
+    margin: 0;
+    background-color: var(--bg-light-primary); /* Use light primary background */
+    color: var(--text-dark); /* Use dark text */
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    font-size: 15px;
+    line-height: 1.6;
+}
+
+.app-container {
+    background-color: var(--bg-light-secondary); /* Use light secondary background */
+    border-radius: 20px;
+    box-shadow: 0 25px 50px var(--shadow-light-strong); /* Use light shadow */
+    width: 90%;
+    max-width: 1600px;
+    display: flex;
+    height: 90vh;
+    overflow: hidden;
+    border: 1px solid var(--border-light); /* Use light border */
+    margin: auto;
+}
+
+.auth-container {
+    padding: 50px;
+    text-align:center;
+    width: 100%;
+    max-width: 480px;
+    margin: auto;
+    justify-content: center;
+    align-items: center;
+    background-color: var(--bg-light-secondary); /* Use light secondary background */
+    border-radius: 15px;
+    box-shadow: 0 10px 30px var(--shadow-light-light); /* Use light shadow */
+    border: 1px solid var(--border-light); /* Use light border */
+}
+
+/* Sidebar Styling */
+.sidebar {
+    flex: 1;
+    padding: 35px;
+    border-right: 1px solid var(--border-light); /* Use light border */
+    min-width: 350px;
+    max-width: 400px;
+    background-color: var(--bg-light-secondary); /* Use light secondary background */
+    display: flex;
+    flex-direction: column;
+    gap: 30px;
+    overflow-y: auto;
+    border-top-left-radius: 20px;
+    border-bottom-left-radius: 20px;
+}
+
+/* Chat Area Styling */
+.chat-area {
+    flex: 2;
+    padding: 35px;
+    display: flex;
+    flex-direction: column;
+    background-color: var(--bg-light-primary); /* Use light primary background */
+    border-top-right-radius: 20px;
+    border-bottom-right-radius: 20px;
+}
+
+/* Headings */
+h2 {
+    color: var(--primary-accent); /* Use primary accent color */
+    margin-top: 0;
+    border-bottom: 1px solid var(--border-light); /* Use light border */
+    padding-bottom: 18px;
+    margin-bottom: 30px;
+    font-weight: 600;
+    font-size: 2em;
+}
+h3 {
+    color: var(--text-dark); /* Use dark text */
+    margin-top: 20px;
+    margin-bottom: 15px;
+    font-weight: 500;
+    font-size: 1.5em;
+}
+
+/* Profile Info Styling */
+#user-info p {
+    margin-bottom: 10px;
+    font-size: 1em;
+    color: var(--text-muted-light); /* Use muted light text */
+}
+#user-info strong {
+    font-weight: 600;
+    color: var(--primary-accent); /* Use primary accent color */
+}
+#user-info span {
+    color: var(--text-muted-light); /* Use muted light text */
+    font-size: 0.95em;
+}
+
+/* Input Fields */
+input[type="text"], input[type="password"], input[type="tel"] {
+    width: calc(100% - 28px);
+    padding: 14px;
+    margin-bottom: 18px;
+    border: 1px solid var(--border-light); /* Use light border */
+    border-radius: 10px;
+    font-size: 16px;
+    background-color: var(--bg-light-tertiary); /* Use light tertiary background */
+    color: var(--text-dark); /* Use dark text */
+    transition: border-color 0.3s ease, box-shadow 0.3s ease;
+}
+input[type="text"]:focus, input[type="password"]:focus, input[type="tel"]:focus {
+    border-color: var(--primary-accent); /* Focus border with primary accent */
+    box-shadow: 0 0 0 4px rgba(0, 123, 255, 0.2); /* Softer shadow for light theme */
+    outline: none;
+    background-color: var(--bg-light-secondary); /* Use light secondary background on focus */
+}
+
+/* Buttons */
+button {
+    padding: 15px 28px;
+    background-color: var(--primary-accent); /* Primary accent for buttons */
+    color: white;
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+    font-size: 16px;
+    font-weight: 500;
+    margin-right: 12px;
+    transition: background-color 0.25s ease, box-shadow 0.25s ease, transform 0.15s ease;
+    box-shadow: 0 5px 15px var(--shadow-light-light); /* Light shadow */
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+button:hover {
+    background-color: var(--primary-accent-dark); /* Darker primary accent on hover */
+    box-shadow: 0 8px 20px var(--shadow-light-strong); /* Stronger light shadow */
+    transform: translateY(-3px);
+}
+button:disabled {
+    background-color: var(--bg-light-tertiary); /* Tertiary background for disabled */
+    color: var(--text-muted-light); /* Muted light text for disabled */
+    cursor: not-allowed;
+    box-shadow: none;
+    transform: none;
+}
+
+/* Specific Button Styles */
+.chat-btn, .join-btn {
+    background-color: var(--secondary-accent); /* Secondary accent for chat/join buttons */
+    box-shadow: 0 5px 15px rgba(40, 167, 69, 0.15); /* Green shadow for light theme */
+}
+.chat-btn:hover, .join-btn:hover {
+    background-color: var(--secondary-accent-dark); /* Darker secondary accent on hover */
+    box-shadow: 0 8px 20px rgba(40, 167, 69, 0.25); /* Stronger green shadow */
+}
+#exitGroupBtn { background-color: var(--warning-color); }
+#exitGroupBtn:hover { background-color: var(--warning-color-dark); }
+#deleteGroupBtn { background-color: var(--danger-color); }
+#deleteGroupBtn:hover { background-color: var(--danger-color-dark); }
+#reportUserBtn, #reportMessageBtn {
+    background-color: var(--bg-light-tertiary); /* Tertiary background for report buttons */
+    color: var(--text-dark); /* Dark text for report buttons */
+    box-shadow: 0 4px 10px rgba(0,0,0,0.08); /* Lighter shadow */
+    border: 1px solid var(--border-light); /* Light border */
+}
+#reportUserBtn:hover, #reportMessageBtn:hover {
+    background-color: var(--bg-light-secondary); /* Secondary background on hover */
+    box-shadow: 0 6px 15px rgba(0,0,0,0.15); /* Stronger light shadow */
+}
+
+/* Form Groups */
+.form-group {
+    margin-bottom: 25px;
+    text-align: left;
+}
+.form-group label {
+    display: block;
+    margin-bottom: 10px;
+    font-weight: 500;
+    font-size: 1em;
+    color: var(--text-muted-light); /* Muted light text for labels */
+}
+
+/* Message List */
+#messages {
+    list-style-type: none;
+    padding: 20px;
+    margin: 0;
+    flex-grow: 1;
+    overflow-y: auto;
+    border: 1px solid var(--border-light); /* Light border */
+    border-radius: 15px;
+    background-color: var(--bg-light-secondary); /* Secondary background for messages */
+    margin-top: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+    box-shadow: inset 0 3px 10px rgba(0,0,0,0.05); /* Softer inset shadow */
+}
+#messages li {
+    padding: 15px 22px;
+    border-radius: 25px;
+    max-width: 60%;
+    word-wrap: break-word;
+    box-shadow: 0 3px 10px var(--shadow-light-light); /* Light shadow */
+    transition: transform 0.15s ease-out;
+}
+#messages li:hover {
+    transform: translateY(-3px);
+}
+.my-message {
+    background-color: var(--primary-accent); /* Primary accent for my messages */
+    color: white;
+    align-self: flex-end;
+    border-bottom-right-radius: 8px;
+}
+.other-message {
+    background-color: var(--bg-light-tertiary); /* Tertiary background for other messages */
+    color: var(--text-dark); /* Dark text for other messages */
+    align-self: flex-start;
+    border-bottom-left-radius: 8px;
+}
+.system-message {
+    text-align: center;
+    color: var(--system-message-color); /* System message color */
+    font-style: italic;
+    font-size: 0.9em;
+    margin: 15px auto;
+    background: none;
+    box-shadow: none;
+    max-width: 80%;
+    padding: 8px 0;
+}
+.message-sender {
+    font-weight: 600;
+    font-size: 0.9em;
+    color: var(--text-muted-light); /* Muted light text for sender */
+    display: block;
+    margin-bottom: 5px;
+}
+.my-message .message-sender {
+    color: rgba(255,255,255,0.95);
+}
+.other-message .message-sender {
+     color: var(--primary-accent); /* Primary accent for other message sender */
+}
+.message-timestamp {
+    font-size: 0.8em;
+    color: var(--text-muted-light); /* Muted light text for timestamp */
+    margin-left: 10px;
+    display: block;
+    margin-top: 6px;
+}
+.my-message .message-timestamp {
+    color: rgba(255,255,255,0.75);
+}
+.other-message .message-timestamp {
+     color: var(--text-muted-light); /* Muted light text for timestamp */
+}
+
+
+/* Group Lists (All Groups, My Joined Groups, My Past Groups) */
+.group-list, .my-groups, .past-groups {
+    list-style-type: none;
+    padding: 0;
+    margin-top: 20px;
+    flex-grow: 1;
+    overflow-y: auto;
+    gap: 12px;
+}
+.group-list li, .my-groups li, .past-groups li {
+    background-color: var(--bg-light-tertiary); /* Tertiary background for list items */
+    margin-bottom: 10px;
+    padding: 18px 25px;
+    border-radius: 12px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    border: 1px solid var(--border-light); /* Light border */
+    transition: background-color 0.25s ease, box-shadow 0.25s ease, transform 0.15s ease;
+    box-shadow: 0 3px 10px var(--shadow-light-light); /* Light shadow */
+}
+.group-list li:hover, .my-groups li.active, .past-groups li:hover {
+    background-color: var(--bg-light-tertiary); /* Tertiary background on hover/active */
+    box-shadow: 0 8px 20px var(--shadow-light-strong); /* Stronger light shadow */
+    transform: translateY(-4px);
+    cursor: pointer;
+    border-color: var(--primary-accent); /* Primary accent border on hover/active */
+}
+.group-list li .group-name, .my-groups li .group-name, .past-groups li .group-name {
+    font-weight: 500;
+    color: var(--text-dark); /* Dark text for group names */
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 1.15em;
+    margin-bottom: 15px;
+}
+.group-name i {
+    color: var(--primary-accent); /* Primary accent for icons */
+    font-size: 1.2em;
+}
+.group-action-buttons {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+.group-action-buttons button {
+    font-size: 14px;
+    padding: 10px 18px;
+    margin-right: 0;
+    border-radius: 25px;
+}
+
+/* Chat Controls (Input & Send Button) */
+#chat-controls {
+    display: flex;
+    margin-top: 25px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border-light); /* Light border */
+    gap: 15px;
+}
+#messageInput {
+    flex-grow: 1;
+    margin-right: 0;
+    margin-bottom: 0;
+    padding: 15px 25px;
+    border-radius: 30px;
+    background-color: var(--bg-light-tertiary); /* Tertiary background for message input */
+    color: var(--text-dark); /* Dark text for message input */
+    border: 1px solid var(--border-light); /* Light border */
+}
+#messageInput:focus {
+    border-color: var(--primary-accent); /* Primary accent border on focus */
+    box-shadow: 0 0 0 4px rgba(0, 123, 255, 0.2); /* Softer shadow for light theme */
+    background-color: var(--bg-light-secondary); /* Secondary background on focus */
+}
+#sendMessageBtn {
+    border-radius: 30px;
+    padding: 15px 25px;
+}
+
+/* Group Header */
+.group-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 25px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid var(--border-light); /* Light border */
+}
+.group-header h2 {
+    flex-grow: 1;
+    border-bottom: none;
+    margin-bottom: 0;
+    padding-bottom: 0;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 2.2em;
+    color: var(--primary-accent); /* Primary accent for group header */
+}
+.group-header h2 i {
+    font-size: 0.9em;
+    color: var(--primary-accent); /* Primary accent for icons */
+}
+.group-header button {
+    margin-left: 15px;
+    font-size: 15px;
+    padding: 10px 18px;
+    border-radius: 8px;
+}
+
+/* Group Members List */
+.group-members-list {
+    margin-top: 30px;
+    padding: 25px;
+    border: 1px solid var(--border-light); /* Light border */
+    border-radius: 15px;
+    background-color: var(--bg-light-secondary); /* Secondary background for members list */
+    box-shadow: inset 0 2px 8px rgba(0,0,0,0.05); /* Softer inset shadow */
+}
+.group-members-list h3 {
+    border-bottom: 1px solid var(--border-light); /* Light border */
+    padding-bottom: 15px;
+    margin-top: 0;
+    margin-bottom: 20px;
+    font-size: 1.3em;
+    color: var(--primary-accent); /* Primary accent for members list heading */
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+.group-members-list h3 i {
+    color: var(--primary-accent); /* Primary accent for icons */
+}
+.group-members-list ul {
+    list-style-type: none;
+    padding: 0;
+    max-height: 200px;
+    overflow-y: auto;
+    margin-top: 0;
+}
+.group-members-list li {
+    padding: 10px 0;
+    border-bottom: 1px dotted var(--border-light); /* Light dotted border */
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 1em;
+    color: var(--text-dark); /* Dark text for member names */
+}
+.group-members-list li:last-child {
+    border-bottom: none;
+}
+.member-role {
+    font-size: 0.88em;
+    color: var(--text-dark); /* Dark text for roles */
+    background-color: var(--bg-light-tertiary); /* Tertiary background for roles */
+    padding: 5px 12px;
+    border-radius: 20px;
+    font-weight: 500;
+}
+.member-status-inactive {
+    color: var(--text-muted-light); /* Muted light text for inactive members */
+    font-style: italic;
+    text-decoration: line-through;
+}
+
+/* View Management */
+.view { display: none; }
+.view.active { display: flex; }
+#auth-view { display: flex; }
+#dashboard-view, #group-chat-view { display: none; }
+
+/* Separators */
+hr {
+    border: none;
+    border-top: 1px solid var(--border-light); /* Light border for HR */
+    margin: 35px 0;
+}
+.text-center { text-align: center; }
+.text-center a {
+    color: var(--primary-accent); /* Primary accent for links */
+    text-decoration: none;
+    font-weight: 500;
+    transition: color 0.2s ease-in-out;
+}
+.text-center a:hover {
+    color: var(--primary-accent-dark); /* Darker primary accent on hover */
+    text-decoration: underline;
+}
+#chat-placeholder {
+    color: var(--text-muted-light); /* Muted light text for placeholder */
+    font-size: 1.4em;
+    text-align: center;
+}
+#chat-placeholder i {
+    color: var(--primary-accent); /* Primary accent for icon */
+    margin-right: 15px;
+    font-size: 1.1em;
+}
+
+
+/* Scrollbar Styling (Webkit only) */
+::-webkit-scrollbar {
+    width: 10px;
+    background-color: var(--bg-light-primary); /* Primary background for scrollbar */
+}
+::-webkit-scrollbar-track {
+    background: var(--bg-light-primary); /* Primary background for track */
+    border-radius: 10px;
+}
+::-webkit-scrollbar-thumb {
+    background: var(--bg-light-tertiary); /* Tertiary background for thumb */
+    border-radius: 10px;
+    border: 2px solid var(--bg-light-primary); /* Primary background border for thumb */
+}
+::-webkit-scrollbar-thumb:hover {
+    background: var(--primary-accent); /* Primary accent on hover */
+}
+
+/* Responsive adjustments */
+@media (max-width: 992px) {
+    .app-container {
+        max-width: 90%;
+    }
+    .sidebar {
+        min-width: 250px;
+        max-width: 300px;
+        padding: 25px;
+        gap: 20px;
+    }
+    .chat-area {
+        padding: 25px;
+    }
+    .group-action-buttons button {
+        padding: 8px 12px;
+        font-size: 13px;
+    }
+}
+
+@media (max-width: 768px) {
+    .app-container {
+        flex-direction: column;
+        min-height: 100vh;
+        max-height: unset;
+        border-radius: 0;
+        box-shadow: none;
+        width: 100%;
+    }
+    .sidebar {
+        border-right: none;
+        border-bottom: 1px solid var(--border-light); /* Light border */
+        max-width: 100%;
+        min-width: unset;
+        padding-bottom: 25px;
+        border-radius: 0;
+    }
+    .chat-area {
+        padding-top: 25px;
+        max-width: 100%;
+        border-radius: 0;
+    }
+    .group-members-list {
+        margin-top: 20px;
+    }
+    #messages li {
+        max-width: 85%;
+    }
+    .group-action-buttons {
+        justify-content: center;
+    }
+    .group-list li, .my-groups li, .past-groups li {
+        align-items: center;
+        text-align: center;
+    }
+}
+
+/* Print Styles */
+@media print {
+    body {
+        background-color: white !important;
+        color: black !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+    }
+    .app-container {
+        box-shadow: none !important;
+        border: none !important;
+        width: 100% !important;
+        height: auto !important;
+        max-width: unset !important;
+        flex-direction: column !important;
+    }
+    .sidebar, .chat-area, .auth-container {
+        border: none !important;
+        background-color: white !important;
+        box-shadow: none !important;
+        color: black !important;
+        width: 100% !important;
+        max-width: unset !important;
+        padding: 15px !important;
+        border-radius: 0 !important;
+    }
+    h2, h3 {
+        color: black !important;
+        border-bottom: 1px solid #ccc !important;
+        padding-bottom: 10px !important;
+    }
+    input, button, .group-list li, .my-groups li, .past-groups li, #messages li {
+        border: 1px solid #ccc !important;
+        background-color: white !important;
+        box-shadow: none !important;
+        color: black !important;
+    }
+    .my-message {
+        background-color: #e0e0e0 !important; /* Light grey for user's message */
+        color: black !important;
+    }
+    .other-message {
+        background-color: #f0f0f0 !important; /* Even lighter grey for other messages */
+        color: black !important;
+    }
+    .message-sender, .message-timestamp, .member-role, #user-info p, #user-info span, .text-center a, #chat-placeholder {
+        color: #555 !important;
+    }
+    button {
+        display: none !important; /* Hide buttons in print to save space and ink */
+    }
+    .group-action-buttons {
+        display: none !important;
+    }
+    hr {
+        border-top: 1px solid #eee !important;
+    }
+    ::-webkit-scrollbar {
+        display: none;
+    }
+    .group-members-list ul {
+        max-height: unset; /* Show all members */
+    }
+}
+    </style>
+</head>
+<body>
+    <div class="app-container">
+
+        <!-- Authentication View -->
+        <div id="auth-view" class="view auth-container">
+            <div>
+                <h2><i class="fas fa-comments"></i> Community Chat</h2>
+                <div id="login-form">
+                    <h3>Login</h3>
+                    <div class="form-group">
+                        <label for="loginUsername">Username:</label>
+                        <input type="text" id="loginUsername" placeholder="Enter your username" />
+                    </div>
+                    <div class="form-group">
+                        <label for="loginPassword">Password:</label>
+                        <input type="password" id="loginPassword" placeholder="Enter your password" />
+                    </div>
+                    <button onclick="loginUser()"><i class="fas fa-sign-in-alt"></i> Login</button>
+                    <p class="text-center">Don't have an account? <a href="#" onclick="showRegisterForm()">Register here</a></p>
+                </div>
+
+                <div id="register-form" style="display: none;">
+                    <h3>Register</h3>
+                    <div class="form-group">
+                        <label for="registerName">Name:</label>
+                        <input type="text" id="registerName" placeholder="Your Full Name" />
+                    </div>
+                    <div class="form-group">
+                        <label for="registerPhone">Phone Number:</label>
+                        <input type="tel" id="registerPhone" placeholder="Your Phone Number" />
+                    </div>
+                    <div class="form-group">
+                        <label for="registerUsername">Username:</label>
+                        <input type="text" id="registerUsername" placeholder="Choose a username" />
+                    </div>
+                    <div class="form-group">
+                        <label for="registerPassword">Password:</label>
+                        <input type="password" id="registerPassword" placeholder="Choose a password" />
+                    </div>
+                    <button onclick="registerUser()"><i class="fas fa-user-plus"></i> Register</button>
+                    <p class="text-center">Already have an account? <a href="#" onclick="showLoginForm()">Login here</a></p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Dashboard View (after login) -->
+        <div id="dashboard-view" class="view" style="flex-direction: row;">
+            <div class="sidebar">
+                <div id="user-info">
+                    <h2><i class="fas fa-user-circle"></i> Profile</h2>
+                    <p>Welcome, <strong id="loggedInName"></strong>!</p>
+                    <p>Username: <span id="loggedInUsername"></span></p>
+                    <p>User ID: <span id="loggedInUserId"></span></p>
+                    <p>Phone: <span id="loggedInPhone"></span></p>
+                    <button onclick="logout()"><i class="fas fa-sign-out-alt"></i> Logout</button>
+                </div>
+
+                <hr/>
+
+                <div id="group-actions">
+                    <h2><i class="fas fa-users"></i> Groups</h2>
+                    <div style="display: flex; flex-direction: column; gap: 10px;">
+                        <button onclick="showCreateGroupForm()"><i class="fas fa-plus-circle"></i> Create New Group</button>
+                        <button onclick="showAllGroups()"><i class="fas fa-search"></i> Browse All Groups</button>
+                        <button onclick="showMyGroups()"><i class="fas fa-inbox"></i> My Joined Groups</button>
+                        <button onclick="showMyPastGroups()"><i class="fas fa-history"></i> My Past Groups</button>
+                    </div>
+                </div>
+
+                <hr/>
+
+                <div id="create-group-section" style="display: none;">
+                    <h3><i class="fas fa-folder-plus"></i> Create Group</h3>
+                    <input type="text" id="newGroupNameInput" placeholder="New group name" />
+                    <div class="group-action-buttons">
+                        <button onclick="createGroup()"><i class="fas fa-check-circle"></i> Create</button>
+                        <button onclick="hideCreateGroupForm()"><i class="fas fa-times-circle"></i> Cancel</button>
+                    </div>
+                </div>
+
+                <div id="all-groups-list-section" style="display: none;">
+                    <h3><i class="fas fa-globe"></i> Available Groups</h3>
+                    <ul id="allGroupsList" class="group-list">
+                        <!-- All available groups will be listed here -->
+                    </ul>
+                    <button onclick="fetchAllGroups()"><i class="fas fa-sync-alt"></i> Refresh List</button>
+                </div>
+
+                <div id="my-groups-list-section" style="display: none;">
+                    <h3><i class="fas fa-user-friends"></i> My Joined Groups</h3>
+                    <ul id="myGroupsList" class="my-groups">
+                        <!-- My joined groups will be listed here -->
+                    </ul>
+                    <button onclick="refreshMyGroups()"><i class="fas fa-sync-alt"></i> Refresh My Groups</button>
+                </div>
+
+                <div id="my-past-groups-list-section" style="display: none;">
+                    <h3><i class="fas fa-archive"></i> My Past Groups</h3>
+                    <ul id="myPastGroupsList" class="past-groups">
+                        <!-- My past (inactive) groups will be listed here -->
+                    </ul>
+                    <button onclick="refreshMyPastGroups()"><i class="fas fa-sync-alt"></i> Refresh Past Groups</button>
+                </div>
+
+            </div>
+
+            <div class="chat-area" id="group-chat-view-placeholder" style="display: flex; justify-content: center; align-items: center;">
+                <p id="chat-placeholder"><i class="fas fa-hand-point-left"></i> Select a group from the sidebar to start chatting!</p>
+            </div>
+        </div>
+
+        <!-- Actual Group Chat View (dynamically loaded or shown when selected) -->
+        <div class="view chat-area" id="group-chat-view" style="display: none; flex-direction: column;">
+            <div class="group-header">
+                <h2 id="currentGroupName"><i class="fas fa-users-line"></i></h2>
+                <div class="group-action-buttons">
+                    <button id="exitGroupBtn" onclick="leaveCurrentGroup()"><i class="fas fa-door-open"></i> Exit Group</button>
+                    <button id="reportUserBtn" onclick="promptReportUser()"><i class="fas fa-user-slash"></i> Report User</button>
+                    <button id="deleteGroupBtn" onclick="deleteCurrentGroup()" style="display: none;"><i class="fas fa-trash-alt"></i> Delete Group</button>
+                </div>
+            </div>
+
+            <ul id="messages">
+                <!-- Chat messages will appear here -->
+            </ul>
+
+            <div id="chat-controls">
+                <input type="text" id="messageInput" placeholder="Type a message..." />
+                <button onclick="sendMessage()" id="sendMessageBtn"><i class="fas fa-paper-plane"></i> Send</button>
+                <button onclick="reportCurrentMessage()" id="reportMessageBtn"><i class="fas fa-flag"></i> Report Message</button>
+            </div>
+
+            <div class="group-members-list" id="currentGroupMembers">
+                <h3><i class="fas fa-users-gear"></i> Members (<span id="membersCount">0</span>)</h3>
+                <ul id="membersList">
+                    <!-- Group members will be listed here -->
+                </ul>
+            </div>
+        </div>
+
+    </div> <!-- End of app-container -->
+
+    <script>
+        let stompClient = null;
+        let currentUser = null; // Stores { id, username, name, phoneNumber }
+        let currentGroup = null; // Stores { id, name, creatorId, members: [{userId, username, name, role, active}] }
+        const subscriptions = {}; // To manage WebSocket subscriptions per group
+
+        // --- View Management ---
+        function showView(viewId) {
+            document.querySelectorAll('.view').forEach(view => {
+                view.style.display = 'none';
+            });
+            document.getElementById(viewId).style.display = 'flex'; // Use flex for containers
+        }
+
+        function showLoginForm() {
+            document.getElementById('login-form').style.display = 'block';
+            document.getElementById('register-form').style.display = 'none';
+        }
+
+        function showRegisterForm() {
+            document.getElementById('login-form').style.display = 'none';
+            document.getElementById('register-form').style.display = 'block';
+        }
+
+        function showCreateGroupForm() {
+            document.getElementById('create-group-section').style.display = 'block';
+            document.getElementById('all-groups-list-section').style.display = 'none';
+            document.getElementById('my-groups-list-section').style.display = 'none';
+            document.getElementById('my-past-groups-list-section').style.display = 'none';
+            document.getElementById('group-chat-view-placeholder').style.display = 'flex';
+            document.getElementById('group-chat-view').style.display = 'none';
+        }
+
+        function hideCreateGroupForm() {
+            document.getElementById('create-group-section').style.display = 'none';
+            showMyGroups();
+        }
+
+        async function showAllGroups() {
+            document.getElementById('create-group-section').style.display = 'none';
+            document.getElementById('my-groups-list-section').style.display = 'none';
+            document.getElementById('my-past-groups-list-section').style.display = 'none';
+            document.getElementById('all-groups-list-section').style.display = 'block';
+            document.getElementById('group-chat-view-placeholder').style.display = 'flex';
+            document.getElementById('group-chat-view').style.display = 'none';
+            await fetchAllGroups();
+        }
+
+        async function showMyGroups() {
+            document.getElementById('create-group-section').style.display = 'none';
+            document.getElementById('all-groups-list-section').style.display = 'none';
+            document.getElementById('my-past-groups-list-section').style.display = 'none';
+            document.getElementById('my-groups-list-section').style.display = 'block';
+            document.getElementById('group-chat-view-placeholder').style.display = 'flex';
+            document.getElementById('group-chat-view').style.display = 'none';
+            await refreshMyGroups();
+        }
+
+        async function showMyPastGroups() {
+            document.getElementById('create-group-section').style.display = 'none';
+            document.getElementById('all-groups-list-section').style.display = 'none';
+            document.getElementById('my-groups-list-section').style.display = 'none';
+            document.getElementById('my-past-groups-list-section').style.display = 'block';
+            document.getElementById('group-chat-view-placeholder').style.display = 'flex';
+            document.getElementById('group-chat-view').style.display = 'none';
+            await refreshMyPastGroups();
+        }
+
+        // --- Initialization ---
+        document.addEventListener('DOMContentLoaded', () => {
+            const storedUser = sessionStorage.getItem('currentUser');
+            if (storedUser) {
+                currentUser = JSON.parse(storedUser);
+                updateUIForLoggedInUser();
+            } else {
+                showView('auth-view');
+            }
+        });
+
+        // --- User Authentication ---
+        async function registerUser() {
+            const name = document.getElementById("registerName").value.trim();
+            const phoneNumber = document.getElementById("registerPhone").value.trim();
+            const username = document.getElementById("registerUsername").value.trim();
+            const password = document.getElementById("registerPassword").value.trim();
+
+            if (!name || !phoneNumber || !username || !password) {
+                alert("Please fill in all registration fields.");
+                return;
+            }
+
+            try {
+                const response = await fetch('/api/auth/register', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ name, phoneNumber, username, password })
+                });
+                if (response.ok) {
+                    const userData = await response.json();
+                    alert(`Registration successful! Welcome, ${userData.name}. You can now log in.`);
+                    showLoginForm();
+                } else {
+                    const errorMsg = await response.text();
+                    alert(`Registration failed: ${errorMsg}`);
+                }
+            } catch (error) {
+                console.error("Error during registration:", error);
+                alert("Failed to connect to server for registration.");
+            }
+        }
+
+        async function loginUser() {
+            const username = document.getElementById("loginUsername").value.trim();
+            const password = document.getElementById("loginPassword").value.trim();
+
+            if (!username || !password) {
+                alert("Please enter both username and password.");
+                return;
+            }
+
+            try {
+                const response = await fetch('/api/auth/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username, password })
+                });
+                if (response.ok) {
+                    currentUser = await response.json();
+                    sessionStorage.setItem('currentUser', JSON.stringify(currentUser));
+                    updateUIForLoggedInUser();
+                    connectWebSocket();
+                    console.log("Logged in as:", currentUser);
+                } else {
+                    const errorMsg = await response.text();
+                    alert(`Login failed: ${errorMsg}`);
+                }
+            } catch (error) {
+                console.error("Error during login:", error);
+                alert("Failed to connect to server for login.");
+            }
+        }
+
+        function logout() {
+            sessionStorage.removeItem('currentUser');
+            currentUser = null;
+            currentGroup = null;
+            disconnectWebSocket();
+            showView('auth-view');
+            document.getElementById("loginUsername").value = "";
+            document.getElementById("loginPassword").value = "";
+            document.getElementById("registerName").value = "";
+            document.getElementById("registerPhone").value = "";
+            document.getElementById("registerUsername").value = "";
+            document.getElementById("registerPassword").value = "";
+        }
+
+        function updateUIForLoggedInUser() {
+            showView('dashboard-view');
+            document.getElementById("loggedInName").textContent = currentUser.name;
+            document.getElementById("loggedInUsername").textContent = currentUser.username;
+            document.getElementById("loggedInUserId").textContent = currentUser.id;
+            document.getElementById("loggedInPhone").textContent = currentUser.phoneNumber;
+            
+            showMyGroups();
+        }
+
+        // --- WebSocket Connection ---
+        function connectWebSocket() {
+            if (stompClient && stompClient.connected) {
+                console.log("WebSocket already connected.");
+                return;
+            }
+
+            const socket = new SockJS('/chat-websocket');
+            stompClient = Stomp.over(socket);
+            stompClient.debug = null;
+
+            console.log("🔌 Trying to connect to WebSocket...");
+            stompClient.connect({}, () => {
+                console.log("✅ Connected to WebSocket!");
+                if (currentGroup) {
+                    subscribeToGroup(currentGroup.id);
+                }
+            }, (error) => {
+                console.error("❌ Connection error:", error);
+                alert("Connection to WebSocket failed! See console for details.");
+            });
+        }
+
+        function disconnectWebSocket() {
+            if (stompClient && stompClient.connected) {
+                for (const groupId in subscriptions) {
+                    if (subscriptions.hasOwnProperty(groupId)) {
+                        subscriptions[groupId].unsubscribe();
+                        delete subscriptions[groupId];
+                    }
+                }
+                stompClient.disconnect(() => {
+                    console.log("❌ Disconnected from WebSocket!");
+                });
+            }
+        }
+
+        function subscribeToGroup(groupId) {
+            if (!stompClient || !stompClient.connected) {
+                console.warn("Cannot subscribe, WebSocket not connected.");
+                return;
+            }
+            if (subscriptions[groupId]) {
+                console.log(`Already subscribed to group ${groupId}`);
+                return;
+            }
+
+            console.log(`Subscribing to /topic/groups/${groupId}/messages`);
+            subscriptions[groupId] = stompClient.subscribe(`/topic/groups/${groupId}/messages`, (messageOutput) => {
+                const msg = JSON.parse(messageOutput.body);
+                if (currentGroup && msg.groupId === currentGroup.id) {
+                    showMessage(msg);
+                }
+            });
+        }
+
+        function unsubscribeFromGroup(groupId) {
+            if (subscriptions[groupId]) {
+                console.log(`Unsubscribing from /topic/groups/${groupId}/messages`);
+                subscriptions[groupId].unsubscribe();
+                delete subscriptions[groupId];
+            }
+        }
+
+
+        // --- Group Management ---
+        async function createGroup() {
+            const groupName = document.getElementById("newGroupNameInput").value.trim();
+            if (!groupName) {
+                alert("Please enter a group name.");
+                return;
+            }
+            if (!currentUser) {
+                alert("You must be logged in to create a group.");
+                return;
+            }
+
+            try {
+                const response = await fetch('/api/groups/create', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ name: groupName, creatorId: currentUser.id })
+                });
+                if (response.ok) {
+                    const newGroup = await response.json();
+                    alert(`Group '${newGroup.name}' created successfully!`);
+                    document.getElementById("newGroupNameInput").value = "";
+                    showMyGroups();
+                    selectGroup(newGroup.id);
+                } else {
+                    const errorMsg = await response.text();
+                    alert(`Error creating group: ${errorMsg}`);
+                }
+            } catch (error) {
+                console.error("Error creating group:", error);
+                alert("Failed to connect to server for group creation.");
+            }
+        }
+
+        async function fetchAllGroups() {
+            if (!currentUser) return;
+            try {
+                const response = await fetch('/api/groups/all');
+                if (response.ok) {
+                    const groups = await response.json();
+                    const allGroupsList = document.getElementById("allGroupsList");
+                    allGroupsList.innerHTML = "";
+                    groups.forEach(group => {
+                        const isMember = group.memberships.some(m => m.userId === currentUser.id && m.active);
+                        const listItem = document.createElement("li");
+                        listItem.innerHTML = `
+                            <span class="group-name"><i class="fas fa-hashtag"></i> ${group.name}</span>
+                            <div class="group-action-buttons">
+                                ${isMember ?
+                                    `<button onclick="selectGroup(${group.id})" class="join-btn"><i class="fas fa-comment"></i> Chat</button>` :
+                                    `<button onclick="joinGroup(${group.id})" class="join-btn"><i class="fas fa-plus"></i> Join</button>`
+                                }
+                            </div>
+                        `;
+                        allGroupsList.appendChild(listItem);
+                    });
+                }
+            } catch (error) {
+                console.error("Error fetching all groups:", error);
+            }
+        }
+
+        async function refreshMyGroups() {
+            if (!currentUser) return;
+            try {
+                const response = await fetch(`/api/groups/user/${currentUser.id}/active`);
+                if (response.ok) {
+                    const myGroups = await response.json();
+                    const myGroupsList = document.getElementById("myGroupsList");
+                    myGroupsList.innerHTML = "";
+                    myGroups.forEach(group => {
+                        const listItem = document.createElement("li");
+                        listItem.innerHTML = `
+                            <span class="group-name"><i class="fas fa-hashtag"></i> ${group.name}</span>
+                            <div class="group-action-buttons">
+                                <button onclick="selectGroup(${group.id})" class="chat-btn"><i class="fas fa-comment"></i> Chat</button>
+                            </div>
+                        `;
+                        if (currentGroup && currentGroup.id === group.id) {
+                            listItem.classList.add('active');
+                        }
+                        myGroupsList.appendChild(listItem);
+                    });
+                }
+            } catch (error) {
+                console.error("Error refreshing my active groups:", error);
+            }
+        }
+
+        async function refreshMyPastGroups() {
+            if (!currentUser) return;
+            try {
+                const response = await fetch(`/api/groups/user/${currentUser.id}/past`);
+                if (response.ok) {
+                    const pastGroups = await response.json();
+                    const myPastGroupsList = document.getElementById("myPastGroupsList");
+                    myPastGroupsList.innerHTML = "";
+                    pastGroups.forEach(group => {
+                        const listItem = document.createElement("li");
+                        listItem.innerHTML = `
+                            <span class="group-name"><i class="fas fa-archive"></i> ${group.name} (Left)</span>
+                            <div class="group-action-buttons">
+                                <button onclick="selectGroup(${group.id})" class="chat-btn"><i class="fas fa-eye"></i> View History</button>
+                                <button onclick="joinGroup(${group.id})" class="join-btn"><i class="fas fa-redo"></i> Rejoin</button>
+                            </div>
+                        `;
+                        myPastGroupsList.appendChild(listItem);
+                    });
+                }
+            } catch (error) {
+                console.error("Error refreshing my past groups:", error);
+            }
+        }
+
+        async function joinGroup(groupId) {
+            if (!currentUser) {
+                alert("You must be logged in to join a group.");
+                return;
+            }
+            try {
+                const response = await fetch(`/api/groups/${groupId}/join`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ userId: currentUser.id })
+                });
+                if (response.ok) {
+                    alert("Joined group successfully!");
+                    showMyGroups();
+                    showMyPastGroups();
+                    selectGroup(groupId);
+                } else {
+                    const errorMsg = await response.text();
+                    alert(`Error joining group: ${errorMsg}`);
+                }
+            } catch (error) {
+                console.error("Error joining group:", error);
+                alert("Failed to connect to server for joining group.");
+            }
+        }
+
+        async function selectGroup(groupId) {
+            if (!currentUser) {
+                alert("Please log in to select a group.");
+                return;
+            }
+            if (currentGroup && currentGroup.id !== groupId) {
+                unsubscribeFromGroup(currentGroup.id);
+                document.querySelectorAll('#myGroupsList li').forEach(li => li.classList.remove('active'));
+            }
+
+            try {
+                const response = await fetch(`/api/groups/${groupId}/details?userId=${currentUser.id}`);
+                
+                if (response.ok) {
+                    currentGroup = await response.json();
+                    showView('dashboard-view');
+                    document.getElementById('group-chat-view-placeholder').style.display = 'none';
+                    document.getElementById('group-chat-view').style.display = 'flex';
+
+                    document.getElementById("currentGroupName").innerHTML = `<i class="fas fa-users-line"></i> ${currentGroup.name}`;
+                    document.getElementById("messages").innerHTML = "";
+                    document.getElementById("messageInput").disabled = false;
+                    document.getElementById("sendMessageBtn").disabled = false;
+                    
+                    document.getElementById("exitGroupBtn").style.display = 'inline-block';
+                    document.getElementById("reportUserBtn").style.display = 'inline-block';
+                    document.getElementById("reportMessageBtn").style.display = 'inline-block';
+
+                    const deleteGroupBtn = document.getElementById("deleteGroupBtn");
+                    const isLeader = currentGroup.creatorId === currentUser.id;
+                    deleteGroupBtn.style.display = isLeader ? 'inline-block' : 'none';
+
+                    document.querySelectorAll('#myGroupsList li').forEach(li => {
+                        if (li.querySelector('.group-name') && li.querySelector('.group-name').textContent.includes(currentGroup.name)) {
+                            li.classList.add('active');
+                        } else {
+                            li.classList.remove('active');
+                        }
+                    });
+
+                    updateGroupMembersList();
+                    connectWebSocket();
+                    subscribeToGroup(currentGroup.id);
+                    await fetchChatHistory(currentGroup.id);
+                    console.log("Selected group:", currentGroup);
+
+                } else if (response.status === 403) {
+                    const errorMsg = await response.text();
+                    const pastGroupDetailsResponse = await fetch(`/api/groups/${groupId}/details?userId=${currentUser.id}`);
+                    if (pastGroupDetailsResponse.ok) {
+                        currentGroup = await pastGroupDetailsResponse.json();
+                        showView('dashboard-view');
+                        document.getElementById('group-chat-view-placeholder').style.display = 'none';
+                        document.getElementById('group-chat-view').style.display = 'flex';
+
+                        document.getElementById("currentGroupName").innerHTML = `<i class="fas fa-archive"></i> ${currentGroup.name} (Past Member)`;
+                        document.getElementById("messages").innerHTML = "";
+                        document.getElementById("messageInput").disabled = true;
+                        document.getElementById("sendMessageBtn").disabled = true;
+                        document.getElementById("exitGroupBtn").style.display = 'none';
+                        document.getElementById("reportUserBtn").style.display = 'none';
+                        document.getElementById("reportMessageBtn").style.display = 'none';
+                        document.getElementById("deleteGroupBtn").style.display = 'none';
+
+                        updateGroupMembersList();
+                        await fetchChatHistory(currentGroup.id);
+                        alert(errorMsg);
+                    } else {
+                        alert(`Error fetching group details: ${errorMsg}`);
+                        currentGroup = null;
+                        document.getElementById('group-chat-view-placeholder').style.display = 'flex';
+                        document.getElementById('group-chat-view').style.display = 'none';
+                        document.getElementById("deleteGroupBtn").style.display = 'none';
+                    }
+                } else {
+                    const errorMsg = await response.text();
+                    alert(`Error fetching group details: ${errorMsg}`);
+                    currentGroup = null;
+                    document.getElementById('group-chat-view-placeholder').style.display = 'flex';
+                    document.getElementById('group-chat-view').style.display = 'none';
+                    document.getElementById("deleteGroupBtn").style.display = 'none';
+                }
+            } catch (error) {
+                console.error("Error selecting group:", error);
+                alert("Failed to connect to server for fetching group details.");
+            }
+        }
+
+        function updateGroupMembersList() {
+            const membersList = document.getElementById("membersList");
+            membersList.innerHTML = "";
+            document.getElementById("currentGroupMembers").style.display = 'block';
+            document.getElementById("membersCount").textContent = currentGroup.members.filter(m => m.active).length;
+
+            const sortedMembers = [...currentGroup.members].sort((a, b) => {
+                if (a.role === 'LEADER' && b.role !== 'LEADER') return -1;
+                if (b.role === 'LEADER' && a.role !== 'LEADER') return 1;
+                if (a.active && !b.active) return -1;
+                if (!a.active && b.active) return 1;
+                return a.name.localeCompare(b.name);
+            });
+
+
+            sortedMembers.forEach(member => {
+                const memberItem = document.createElement("li");
+                memberItem.innerHTML = `
+                    <span><i class="fas fa-user"></i> ${member.name} (${member.username})</span>
+                    <span class="member-role">${member.role === 'LEADER' ? 'Leader' : (member.active ? 'Member' : 'Past Member')}</span>
+                `;
+                if (!member.active) {
+                    memberItem.classList.add('member-status-inactive');
+                }
+                membersList.appendChild(memberItem);
+            });
+        }
+
+
+        async function leaveCurrentGroup() {
+            if (!currentUser || !currentGroup) {
+                alert("No group selected or user not logged in.");
+                return;
+            }
+
+            const confirmLeave = confirm(`Are you sure you want to leave '${currentGroup.name}'?`);
+            if (!confirmLeave) return;
+
+            try {
+                const response = await fetch(`/api/groups/${currentGroup.id}/leave`, {
+                    method: 'DELETE',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ userId: currentUser.id })
+                });
+
+                if (response.ok || response.status === 204) {
+                    alert(`You have left '${currentGroup.name}'.`);
+                    unsubscribeFromGroup(currentGroup.id);
+                    currentGroup = null;
+                    
+                    document.getElementById('group-chat-view-placeholder').style.display = 'flex';
+                    document.getElementById('group-chat-view').style.display = 'none';
+
+                    document.getElementById("currentGroupName").textContent = "";
+                    document.getElementById("messages").innerHTML = "";
+                    document.getElementById("messageInput").disabled = true;
+                    document.getElementById("sendMessageBtn").disabled = true;
+                    document.getElementById("exitGroupBtn").style.display = 'none';
+                    document.getElementById("reportUserBtn").style.display = 'none';
+                    document.getElementById("reportMessageBtn").style.display = 'none';
+                    document.getElementById("deleteGroupBtn").style.display = 'none';
+                    document.getElementById("currentGroupMembers").style.display = 'none';
+
+                    showMyGroups();
+                    showMyPastGroups();
+                    fetchAllGroups();
+                } else {
+                    const errorMsg = await response.text();
+                    alert(`Error leaving group: ${errorMsg}`);
+                }
+            } catch (error) {
+                console.error("Error leaving group:", error);
+                alert("Failed to connect to server for leaving group.");
+            }
+        }
+
+        async function deleteCurrentGroup() {
+            if (!currentUser || !currentGroup) {
+                alert("No group selected or user not logged in.");
+                return;
+            }
+
+            if (currentGroup.creatorId !== currentUser.id) {
+                alert("Only the group creator can delete this group.");
+                return;
+            }
+
+            const confirmDelete = confirm(`WARNING: Are you sure you want to PERMANENTLY delete '${currentGroup.name}'? All chat history and memberships will be lost.`);
+            if (!confirmDelete) return;
+
+            try {
+                const response = await fetch(`/api/groups/${currentGroup.id}?requestingUserId=${currentUser.id}`, {
+                    method: 'DELETE',
+                    headers: { 'Content-Type': 'application/json' }
+                });
+
+                if (response.ok || response.status === 204) {
+                    alert(`Group '${currentGroup.name}' deleted successfully.`);
+                    unsubscribeFromGroup(currentGroup.id);
+                    currentGroup = null;
+                    
+                    document.getElementById('group-chat-view-placeholder').style.display = 'flex';
+                    document.getElementById('group-chat-view').style.display = 'none';
+
+                    document.getElementById("currentGroupName").textContent = "";
+                    document.getElementById("messages").innerHTML = "";
+                    document.getElementById("messageInput").disabled = true;
+                    document.getElementById("sendMessageBtn").disabled = true;
+                    document.getElementById("exitGroupBtn").style.display = 'none';
+                    document.getElementById("reportUserBtn").style.display = 'none';
+                    document.getElementById("reportMessageBtn").style.display = 'none';
+                    document.getElementById("deleteGroupBtn").style.display = 'none';
+                    document.getElementById("currentGroupMembers").style.display = 'none';
+
+                    showMyGroups();
+                    showMyPastGroups();
+                    fetchAllGroups();
+                } else if (response.status === 403) {
+                    const errorMsg = await response.text();
+                    alert(`Deletion failed: ${errorMsg}`);
+                } else {
+                    const errorMsg = await response.text();
+                    alert(`Error deleting group: ${errorMsg}`);
+                }
+            } catch (error) {
+                console.error("Error deleting group:", error);
+                alert("Failed to connect to server for deleting group.");
+            }
+        }
+
+
+        // --- Chat Functions ---
+        async function fetchChatHistory(groupId) {
+            if (!currentUser) return;
+
+            try {
+                const response = await fetch(`/api/groups/${groupId}/history?userId=${currentUser.id}`);
+                if (response.ok) {
+                    const history = await response.json();
+                    history.forEach(msg => showMessage(msg, true));
+                } else {
+                    const errorMsg = await response.text();
+                    console.error("Error fetching chat history:", errorMsg);
+                    if (response.status !== 403) {
+                        alert(`Failed to load chat history: ${errorMsg}`);
+                    }
+                }
+            } catch (error) {
+                console.error("Error fetching chat history:", error);
+            }
+        }
+
+        function sendMessage() {
+            if (!stompClient || !stompClient.connected) {
+                alert("⚠️ WebSocket not connected yet. Wait a moment and try again.");
+                return;
+            }
+            if (!currentUser || !currentGroup) {
+                alert("Please select a group and be logged in to send messages.");
+                return;
+            }
+            if (document.getElementById("messageInput").disabled) {
+                alert("You cannot send messages in this group (e.g., you are a past member).");
+                return;
+            }
+
+
+            const text = document.getElementById("messageInput").value.trim();
+            if (!text) {
+                alert("Please type a message.");
+                return;
+            }
+
+            const chatMessage = {
+                from: currentUser.username,
+                userId: currentUser.id,
+                text: text,
+                groupId: currentGroup.id,
+                type: "CHAT"
+            };
+
+            stompClient.send("/app/sendMessage", {}, JSON.stringify(chatMessage));
+            document.getElementById("messageInput").value = "";
+        }
+
+        function showMessage(message, isHistory = false) {
+            const response = document.getElementById("messages");
+            const li = document.createElement("li");
+
+            if (message.type === "SYSTEM") {
+                li.classList.add('system-message');
+                li.innerHTML = `<i class="fas fa-info-circle"></i> ${message.text}`;
+            } else {
+                const senderSpan = document.createElement("span");
+                senderSpan.classList.add('message-sender');
+                senderSpan.textContent = message.from === currentUser.username ? "You" : message.from;
+
+                const textNode = document.createTextNode(`: ${message.text}`);
+
+                const timestampSpan = document.createElement("span");
+                timestampSpan.classList.add('message-timestamp');
+                const date = new Date(message.timestamp);
+                const time = date.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+                const day = date.toLocaleDateString([], {month: 'short', day: 'numeric'});
+                timestampSpan.textContent = ` (${day} ${time})`;
+
+
+                li.appendChild(senderSpan);
+                li.appendChild(textNode);
+                li.appendChild(timestampSpan);
+
+                if (message.userId === currentUser.id) {
+                    li.classList.add('my-message');
+                } else {
+                    li.classList.add('other-message');
+                }
+            }
+            
+            response.appendChild(li);
+            response.scrollTop = response.scrollHeight;
+        }
+
+        // --- Reporting Functions ---
+
+        async function reportCurrentMessage() {
+            if (!currentUser || !currentGroup) {
+                alert("No group selected or user not logged in.");
+                return;
+            }
+            const messagesList = document.getElementById("messages").children;
+            if (messagesList.length === 0) {
+                alert("No messages to report in this group.");
+                return;
+            }
+
+            const lastMessageElement = messagesList[messagesList.length - 1];
+            if (lastMessageElement.classList.contains('system-message')) {
+                alert("Cannot report system messages.");
+                return;
+            }
+
+            const fullText = lastMessageElement.textContent;
+            const match = fullText.match(/(.+?):\s*(.+?)\s*\(\s*(\S+\s+\S+)\s*(\S+)\)/);
+            let messageContent = fullText;
+            if (match && match.length > 2) {
+                messageContent = match[2].trim();
+            } else {
+                const colonIndex = fullText.indexOf(':');
+                const lastParenIndex = fullText.lastIndexOf('(');
+                if (colonIndex !== -1 && lastParenIndex !== -1 && lastParenIndex > colonIndex) {
+                    messageContent = fullText.substring(colonIndex + 1, lastParenIndex).trim();
+                } else if (colonIndex !== -1) {
+                    messageContent = fullText.substring(colonIndex + 1).trim();
+                }
+            }
+
+
+            const confirmReport = confirm(`Are you sure you want to report the last message: "${messageContent}"?`);
+            if (!confirmReport) return;
+
+            try {
+                const response = await fetch('/api/groups/report-message', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        reporterId: currentUser.id,
+                        groupId: currentGroup.id,
+                        messageContent: messageContent
+                    })
+                });
+                if (response.ok) {
+                    alert("Message reported successfully. An administrator will review it.");
+                } else {
+                    const errorMsg = await response.text();
+                    alert(`Error reporting message: ${errorMsg}`);
+                }
+            } catch (error) {
+                console.error("Error reporting message:", error);
+                alert("Failed to connect to server for reporting message.");
+            }
+        }
+
+
+        async function promptReportUser() {
+            if (!currentUser || !currentGroup) {
+                alert("No group selected or user not logged in.");
+                return;
+            }
+            
+            const activeOtherMembers = currentGroup.members.filter(m => m.userId !== currentUser.id && m.active);
+
+            if (activeOtherMembers.length === 0) {
+                alert("No other active members in this group to report.");
+                return;
+            }
+
+            const input = prompt("Enter the username of the active member you want to report:");
+            if (!input) return;
+
+            const selectedMember = activeOtherMembers.find(m => m.username.toLowerCase() === input.toLowerCase());
+
+            if (!selectedMember) {
+                alert("Active user not found in this group. Please enter an exact username.");
+                return;
+            }
+
+            const reason = prompt(`Why are you reporting ${selectedMember.username}? (Optional)`);
+            if (reason === null) return;
+
+            const confirmReport = confirm(`Confirm reporting active user '${selectedMember.username}' (ID: ${selectedMember.userId}) in group '${currentGroup.name}' for reason: "${reason || 'No reason provided'}"?`);
+            if (!confirmReport) return;
+
+            try {
+                const response = await fetch('/api/groups/report-user', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        reporterId: currentUser.id,
+                        reportedUserId: selectedMember.userId,
+                        groupId: currentGroup.id,
+                        reason: reason
+                    })
+                });
+                if (response.ok) {
+                    alert(`User '${selectedMember.username}' reported successfully. An administrator will review it.`);
+                } else {
+                    const errorMsg = await response.text();
+                    alert(`Error reporting user: ${errorMsg}`);
+                }
+            } catch (error) {
+                console.error("Error reporting user:", error);
+                alert("Failed to connect to server for reporting user.");
+            }
+        }
+
+    </script>
+</body>
+</html>
