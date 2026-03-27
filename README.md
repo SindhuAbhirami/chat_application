@@ -14,13 +14,13 @@ This project helped me learn how backend systems work, especially handling multi
 * H2 Database
 * HTML, CSS, JavaScript
 
-## How to Run
+## Sample output
+<img width="1920" height="1080" alt="Screenshot (305)" src="https://github.com/user-attachments/assets/383b1b73-50c7-440a-a8fd-97cb19f31703" />
+<img width="1920" height="1080" alt="Screenshot (306)" src="https://github.com/user-attachments/assets/842fbd4d-ecc6-4b78-bf4a-a9dbb134767c" />
+<img width="1920" height="1080" alt="Screenshot (313)" src="https://github.com/user-attachments/assets/40a31849-02d1-4083-9b47-4cd9129a2d14" />
+<img width="1920" height="1080" alt="Screenshot (410)" src="https://github.com/user-attachments/assets/a84992b8-192f-4c09-9ea8-4ce8bf2261f1" />
+<img width="1920" height="1080" alt="Screenshot (412)" src="https://github.com/user-attachments/assets/ed7ca5f6-ecd8-4430-b0f5-88e689cc67be" />
 
-Run the project using:
-
-mvn spring-boot:run
-
-Then open http://localhost:8080 in your browser.
 
 ## Note
 
